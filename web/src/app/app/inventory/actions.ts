@@ -54,7 +54,7 @@ export async function saveListing(listingId: string | null, _: ListingFormState,
   if (!submitted.success) return { errors: { files: submitted.error.issues[0]?.message ?? "invalid" }, values };
 
   const existing = listingId && isValidObjectId(listingId)
-    ? await Listing.findOne({ _id: listingId, sellerId: business._id }, { expiryDate: 1, files: 1 }).lean()
+    ? await Listing.findOne({ _id: listingId, sellerId: business._id }, { expiryDate: 1, files: 1, price: 1, mrp: 1 }).lean()
     : null;
   if (listingId && !existing) return { message: "not_found", values };
 
@@ -80,9 +80,18 @@ export async function saveListing(listingId: string | null, _: ListingFormState,
     if (listingId && existing) {
       // A corrected expiry date restarts the 90/60/30-day warnings for this batch.
       const expiryChanged = new Date(existing.expiryDate).getTime() !== doc.expiryDate.getTime();
+      const prevPrice = existing.price !== doc.price ? existing.price : undefined;
+      const prevMrp = existing.mrp !== doc.mrp ? existing.mrp : undefined;
       await Listing.updateOne(
         { _id: listingId, sellerId: business._id },
-        { $set: { ...doc, ...(expiryChanged ? { expiryAlertLevel: null } : {}) } },
+        {
+          $set: {
+            ...doc,
+            ...(expiryChanged ? { expiryAlertLevel: null } : {}),
+            ...(prevPrice !== undefined ? { prevPrice } : {}),
+            ...(prevMrp !== undefined ? { prevMrp } : {}),
+          },
+        },
       );
     } else {
       await Listing.create(doc);

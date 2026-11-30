@@ -16,6 +16,9 @@ const listingSchema = new Schema(
 
     mrp: { type: Number, required: true, min: 0 },
     price: { type: Number, required: true, min: 0 },
+    /** Previous rate before last update, for Rate Update comparison & notifications */
+    prevMrp: { type: Number, min: 0 },
+    prevPrice: { type: Number, min: 0 },
     gstRate: { type: Number, enum: GST_RATES, required: true },
     hsn: { type: String, required: true, trim: true },
 

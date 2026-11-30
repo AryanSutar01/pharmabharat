@@ -88,6 +88,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/app/sh
                       <p className="font-medium">{c.name}</p>
                       <p className="text-xs text-muted">
                         {[c.phone, c.email].filter(Boolean).join(" · ") || t("noPhone")}
+                        {c.reference ? ` · Ref: ${c.reference}` : ""}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {(c.conditions ?? []).map((k) => (
@@ -96,6 +97,11 @@ export default async function CustomersPage({ searchParams }: PageProps<"/app/sh
                           </Badge>
                         ))}
                         {c.consent?.reminders ? <Badge tone="success">{t("remindersOn")}</Badge> : null}
+                        {c.reminderDate ? (
+                          <Badge tone="warning">
+                            {t("reminderDateLabel")}: {format.dateTime(new Date(c.reminderDate), { dateStyle: "short" })}
+                          </Badge>
+                        ) : null}
                       </div>
                     </div>
                     <div className="shrink-0 text-right text-xs text-muted">

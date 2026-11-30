@@ -15,6 +15,9 @@ export type CustomerValues = {
   email: string;
   birthYear: string;
   address: string;
+  reference?: string;
+  medicines?: string;
+  reminderDate?: string;
   notes: string;
   conditions: string[];
   consent: boolean;
@@ -27,6 +30,9 @@ const EMPTY: CustomerValues = {
   email: "",
   birthYear: "",
   address: "",
+  reference: "",
+  medicines: "",
+  reminderDate: "",
   notes: "",
   conditions: [],
   consent: false,
@@ -72,6 +78,19 @@ export function CustomerForm({ values = EMPTY, redirectOnSave }: { values?: Cust
         <Input name="address" maxLength={240} defaultValue={values.address} />
       </Field>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("customerReference")} hint={t("customerReferenceHint")}>
+          <Input name="reference" maxLength={200} defaultValue={values.reference ?? ""} />
+        </Field>
+        <Field label={t("customerReminderDate")} hint={t("customerReminderDateHint")} error={err(state.errors?.reminderDate)}>
+          <Input name="reminderDate" type="date" defaultValue={values.reminderDate ?? ""} />
+        </Field>
+      </div>
+
+      <Field label={t("customerMedicines")} hint={t("customerMedicinesHint")}>
+        <Textarea name="medicines" maxLength={500} rows={2} defaultValue={values.medicines ?? ""} />
+      </Field>
+
       <fieldset>
         <legend className="text-sm font-medium">{t("conditions")}</legend>
         <p className="mt-0.5 text-xs text-muted">{t("conditionsHint")}</p>
@@ -98,6 +117,7 @@ export function CustomerForm({ values = EMPTY, redirectOnSave }: { values?: Cust
           <input type="checkbox" name="reminders" defaultChecked={values.reminders} className="mt-0.5 size-4" />
           <span>{t("remindersConsent")}</span>
         </label>
+        <p className="text-xs text-muted italic">{t("reminderDisclaimer")}</p>
         {state.errors?.consent ? <Alert tone="danger" title={err(state.errors.consent)} /> : null}
       </div>
 

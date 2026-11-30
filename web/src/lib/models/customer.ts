@@ -19,6 +19,12 @@ const customerSchema = new Schema(
     /** Year of birth is enough for age-based advice and avoids storing a full DOB. */
     birthYear: Number,
     address: { type: String, trim: true },
+    /** Doctor or referral name / reference ("reffarans") */
+    reference: { type: String, trim: true, maxlength: 200 },
+    /** Ongoing medicines / prescription notes */
+    medicines: { type: String, trim: true, maxlength: 500 },
+    /** Scheduled next medicine reminder date */
+    reminderDate: Date,
     conditions: { type: [String], default: [] },
     notes: { type: String, maxlength: 500 },
 
@@ -30,6 +36,20 @@ const customerSchema = new Schema(
       version: { type: String, default: "1" },
       /** Reminders are only sent when this is true. */
       reminders: { type: Boolean, default: false },
+    },
+
+    /** Log of reminders dispatched via WhatsApp, Email, or Call */
+    reminderLogs: {
+      type: [
+        {
+          channel: { type: String, enum: ["whatsapp", "email", "call"], required: true },
+          sentAt: { type: Date, default: Date.now },
+          status: { type: String, default: "sent" },
+          note: String,
+          sentBy: String,
+        },
+      ],
+      default: [],
     },
 
     loyaltyPoints: { type: Number, default: 0, min: 0 },

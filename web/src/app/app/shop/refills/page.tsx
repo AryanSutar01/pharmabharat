@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Badge, Card, CardHeader, PageHeader, buttonClass, cn } from "@/components/ui";
+import { Badge, Card, CardHeader, PageHeader, cn } from "@/components/ui";
 import { requireShop } from "@/lib/retail/guard";
 import { dueRefills } from "@/lib/retail/refills";
-import { ContactedButton } from "./contacted-button";
+import { RefillActions } from "./refill-actions";
 
 export const metadata = { title: "Refills due" };
 
@@ -95,15 +95,20 @@ export default async function RefillsPage({ searchParams }: PageProps<"/app/shop
                     {r.contactedAt ? <Badge tone="success">{t("called", { date: day(r.contactedAt) })}</Badge> : null}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {r.phone ? (
-                    <a href={`tel:${r.phone}`} className={buttonClass("secondary", "px-3 py-1.5 text-xs")}>
-                      {t("call")}
-                    </a>
-                  ) : null}
-                  {!r.contactedAt ? (
-                    <ContactedButton customerId={r.customerId} productId={r.productId} dueOn={r.dueOn} />
-                  ) : null}
+                <div className="shrink-0">
+                  <RefillActions
+                    customerId={r.customerId}
+                    customerName={r.customerName}
+                    phone={r.phone}
+                    email={r.email}
+                    productId={r.productId}
+                    productName={r.productName}
+                    dueOn={r.dueOn}
+                    shopName={business.tradeName || business.legalName || "PharmaBharat Medical Store"}
+                    shopPhone={business.phone ?? undefined}
+                    contactedAt={r.contactedAt}
+                    emailedAt={r.emailedAt}
+                  />
                 </div>
               </li>
             ))}

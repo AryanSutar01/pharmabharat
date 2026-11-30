@@ -21,6 +21,9 @@ export type CustomerHit = {
   visits: number;
   conditions: string[];
   reminders: boolean;
+  reference?: string;
+  medicines?: string;
+  reminderDate?: string | null;
 };
 
 export function toHit(c: CustomerDoc): CustomerHit {
@@ -33,6 +36,9 @@ export function toHit(c: CustomerDoc): CustomerHit {
     visits: c.visits ?? 0,
     conditions: c.conditions ?? [],
     reminders: Boolean(c.consent?.reminders),
+    reference: c.reference ?? "",
+    medicines: c.medicines ?? "",
+    reminderDate: c.reminderDate ? new Date(c.reminderDate).toISOString() : null,
   };
 }
 
@@ -59,6 +65,9 @@ export type NewCustomer = {
   email?: string;
   birthYear?: number;
   address?: string;
+  reference?: string;
+  medicines?: string;
+  reminderDate?: Date;
   notes?: string;
   conditions?: string[];
   consent: boolean;
@@ -82,6 +91,9 @@ export async function createCustomer(businessId: mongoose.Types.ObjectId, input:
     email: input.email,
     birthYear: input.birthYear,
     address: input.address,
+    reference: input.reference,
+    medicines: input.medicines,
+    reminderDate: input.reminderDate,
     notes: input.notes,
     conditions: input.conditions ?? [],
     consent: {
@@ -154,6 +166,9 @@ export async function updateCustomer(
         email: input.email,
         birthYear: input.birthYear,
         address: input.address,
+        reference: input.reference,
+        medicines: input.medicines,
+        reminderDate: input.reminderDate,
         notes: input.notes,
         conditions: input.conditions ?? [],
         "consent.given": input.consent,
@@ -179,11 +194,36 @@ export async function anonymiseCustomer(businessId: mongoose.Types.ObjectId, cus
     { _id: customerId },
     {
       $set: { name: "Deleted customer", status: "anonymised", anonymisedAt: new Date(), conditions: [] },
-      $unset: { phone: 1, email: 1, address: 1, notes: 1, birthYear: 1, consent: 1 },
+      $unset: { phone: 1, email: 1, address: 1, reference: 1, medicines: 1, reminderDate: 1, notes: 1, birthYear: 1, consent: 1, reminderLogs: 1 },
     },
   );
   await Bill.updateMany({ businessId, customerId }, { $unset: { "customer.name": 1, "customer.phone": 1 } });
   return true;
+}
+
+/** Record a customer reminder delivery event (WhatsApp, Email, or Call) */
+export async function recordCustomerReminder(
+  businessId: mongoose.Types.ObjectId,
+  customerId: string,
+  channel: "whatsapp" | "email" | "call",
+  userId: string,
+  note?: string,
+) {
+  await connectDB();
+  await Customer.updateOne(
+    { _id: customerId, businessId },
+    {
+      $push: {
+        reminderLogs: {
+          channel,
+          sentAt: new Date(),
+          status: "sent",
+          note,
+          sentBy: userId,
+        },
+      },
+    },
+  );
 }
 
 /**

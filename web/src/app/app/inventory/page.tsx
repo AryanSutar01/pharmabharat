@@ -113,6 +113,11 @@ export default async function InventoryPage({ searchParams }: PageProps<"/app/in
                         <p className="text-xs text-muted">
                           {t("catalog.mrp")} {inr(l.mrp)} · {marginPercent(l.mrp, l.price)}%
                         </p>
+                        {l.prevPrice && l.prevPrice !== l.price ? (
+                          <p className="text-[11px] text-brand-700 font-medium">
+                            {t("inventory.prevRate")}: {inr(l.prevPrice)}
+                          </p>
+                        ) : null}
                       </div>
                       <label className="flex items-center gap-2 text-xs text-muted">
                         {t("catalog.stock")}

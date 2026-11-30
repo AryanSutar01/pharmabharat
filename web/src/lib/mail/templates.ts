@@ -298,6 +298,44 @@ export function refillReminderEmail(opts: {
   };
 }
 
+export function customerMedicineReminderEmail(opts: {
+  customerName: string;
+  shopName: string;
+  shopPhone?: string;
+  medicines: string;
+  reference?: string;
+  reminderDate?: string;
+}) {
+  const subject = `Medicine Refill Reminder — ${opts.shopName}`;
+  return {
+    subject,
+    html: layout({
+      heading: "Medicine Refill Reminder",
+      body:
+        p(`Dear ${esc(opts.customerName)},`) +
+        p(
+          `This is a friendly reminder from <b>${esc(opts.shopName)}</b> regarding your scheduled medicine refill:`
+        ) +
+        p(`<b>Medicines / Prescription:</b> ${esc(opts.medicines)}`) +
+        (opts.reference ? p(`<b>Doctor / Reference:</b> ${esc(opts.reference)}`) : "") +
+        (opts.reminderDate ? p(`<b>Scheduled Refill Date:</b> ${esc(opts.reminderDate)}`) : "") +
+        p(
+          `Please visit <b>${esc(opts.shopName)}</b>${
+            opts.shopPhone ? ` or contact us at ${esc(opts.shopPhone)}` : ""
+          } to collect your refill.`
+        ) +
+        p(
+          `<span style="color:#5b6b66;font-size:13px;display:block;margin-top:16px;border-top:1px solid #e5e7eb;padding-top:10px">` +
+            `<b>Important Notice:</b> This is an administrative refill reminder only and does not constitute medical advice. Please strictly follow your physician or registered medical practitioner's instructions.` +
+            `</span>`
+        ),
+    }),
+    text: `${subject}\nDear ${opts.customerName},\nThis is a medicine refill reminder from ${opts.shopName}.\nMedicines: ${opts.medicines}${
+      opts.reference ? `\nDoctor/Reference: ${opts.reference}` : ""
+    }${opts.reminderDate ? `\nDate: ${opts.reminderDate}` : ""}\nContact: ${opts.shopPhone ?? ""}\nNotice: This is a refill reminder only, not medical advice.`,
+  };
+}
+
 export function recallEmail(opts: {
   businessName: string;
   audience: "seller" | "buyer";

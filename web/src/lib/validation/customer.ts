@@ -26,6 +26,17 @@ export const customerSchema = z.object({
     .optional()
     .or(z.literal("").transform(() => undefined)),
   address: optionalText(240),
+  /** Doctor or referral name / reference */
+  reference: optionalText(200),
+  /** Prescribed medicines or ongoing medicines */
+  medicines: optionalText(500),
+  /** Scheduled next refill reminder date (YYYY-MM-DD or ISO) */
+  reminderDate: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? new Date(val) : undefined))
+    .refine((d) => d === undefined || !isNaN(d.getTime()), { message: "invalid_date" }),
   notes: optionalText(500),
   conditions: z.array(z.enum(CUSTOMER_CONDITIONS)).max(7).default([]),
   /** DPDP: the shop confirms the customer agreed to their details being kept. */

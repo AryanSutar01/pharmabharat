@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { isValidObjectId } from "mongoose";
 import { requireShop } from "@/lib/retail/guard";
-import { anonymiseCustomer, createCustomer, updateCustomer } from "@/lib/retail/customers";
+import { anonymiseCustomer, createCustomer, recordCustomerReminder, updateCustomer } from "@/lib/retail/customers";
 import { customerSchema } from "@/lib/validation/customer";
+import { connectDB } from "@/lib/db/mongo";
+import { Customer } from "@/lib/models/customer";
+import { Business } from "@/lib/models/business";
+import { sendMail } from "@/lib/mail";
+import { customerMedicineReminderEmail } from "@/lib/mail/templates";
 
 export type CustomerState = { ok?: boolean; errors?: Record<string, string>; customerId?: string };
 
@@ -49,4 +54,48 @@ export async function deleteCustomer(customerId: string) {
   const done = await anonymiseCustomer(business._id, customerId);
   revalidatePath("/app/shop/customers");
   return done ? { ok: true } : { error: "not_found" };
+}
+
+/** Sends an explicit medicine reminder via Email/Gmail to the customer and logs delivery */
+export async function sendCustomerEmailReminderAction(customerId: string) {
+  const { business, session } = await requireShop("retail.manage");
+  if (!isValidObjectId(customerId)) return { error: "invalid" };
+  await connectDB();
+  const customer = await Customer.findOne({ _id: customerId, businessId: business._id, status: "active" }).lean();
+  if (!customer || !customer.email) return { error: "no_email" };
+
+  const shop = await Business.findById(business._id, { legalName: 1, tradeName: 1, phone: 1 }).lean();
+  const shopName = shop?.tradeName || shop?.legalName || "PharmaBharat Medical Store";
+
+  const mail = customerMedicineReminderEmail({
+    customerName: customer.name,
+    shopName,
+    shopPhone: shop?.phone ?? undefined,
+    medicines: customer.medicines || "Prescribed medicines",
+    reference: customer.reference ?? undefined,
+    reminderDate: customer.reminderDate ? new Date(customer.reminderDate).toLocaleDateString("en-IN") : undefined,
+  });
+
+  await sendMail({ to: customer.email, ...mail });
+  await recordCustomerReminder(business._id, customerId, "email", session.user.id, "Direct medicine reminder sent");
+  revalidatePath(`/app/shop/customers/${customerId}`);
+  return { ok: true };
+}
+
+/** Logs a WhatsApp reminder dispatched to the customer */
+export async function recordCustomerWhatsAppAction(customerId: string) {
+  const { business, session } = await requireShop("retail.manage");
+  if (!isValidObjectId(customerId)) return { error: "invalid" };
+  await recordCustomerReminder(business._id, customerId, "whatsapp", session.user.id, "WhatsApp reminder link triggered");
+  revalidatePath(`/app/shop/customers/${customerId}`);
+  return { ok: true };
+}
+
+/** Logs a Phone Call reminder to the customer */
+export async function recordCustomerCallAction(customerId: string) {
+  const { business, session } = await requireShop("retail.manage");
+  if (!isValidObjectId(customerId)) return { error: "invalid" };
+  await recordCustomerReminder(business._id, customerId, "call", session.user.id, "Phone call reminder placed");
+  revalidatePath(`/app/shop/customers/${customerId}`);
+  return { ok: true };
 }

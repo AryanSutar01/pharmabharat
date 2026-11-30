@@ -8,6 +8,7 @@ import { customerPurchases, customerSummary, getCustomer } from "@/lib/retail/cu
 import { requireShop } from "@/lib/retail/guard";
 import { customerPrescriptions } from "@/lib/retail/register";
 import { CustomerForm, DeleteCustomer } from "../customer-forms";
+import { CustomerReminderCard } from "./customer-reminder-card";
 
 export const metadata = { title: "Customer" };
 
@@ -150,6 +151,26 @@ export default async function CustomerPage({ params }: PageProps<"/app/shop/cust
         </div>
 
         <div className="space-y-5">
+          {!anonymised ? (
+            <CustomerReminderCard
+              customerId={String(customer._id)}
+              customerName={customer.name}
+              phone={customer.phone ?? undefined}
+              email={customer.email ?? undefined}
+              reference={customer.reference ?? undefined}
+              medicines={customer.medicines ?? undefined}
+              reminderDate={customer.reminderDate ? customer.reminderDate.toISOString() : null}
+              shopName={business.tradeName || business.legalName || "PharmaBharat Medical Store"}
+              shopPhone={business.phone ?? undefined}
+              reminderLogs={(customer.reminderLogs ?? []).map((l: { channel: "whatsapp" | "email" | "call"; sentAt?: Date | string; status?: string; note?: string }) => ({
+                channel: l.channel,
+                sentAt: l.sentAt ? new Date(l.sentAt).toISOString() : new Date().toISOString(),
+                status: l.status || "sent",
+                note: l.note,
+              }))}
+            />
+          ) : null}
+
           {anonymised ? (
             <Card className="p-4 text-sm text-muted">{t("anonymisedNote")}</Card>
           ) : (
@@ -168,6 +189,9 @@ export default async function CustomerPage({ params }: PageProps<"/app/shop/cust
                   email: customer.email ?? "",
                   birthYear: customer.birthYear ? String(customer.birthYear) : "",
                   address: customer.address ?? "",
+                  reference: customer.reference ?? "",
+                  medicines: customer.medicines ?? "",
+                  reminderDate: customer.reminderDate ? new Date(customer.reminderDate).toISOString().slice(0, 10) : "",
                   notes: customer.notes ?? "",
                   conditions: customer.conditions ?? [],
                   consent: Boolean(customer.consent?.given),
