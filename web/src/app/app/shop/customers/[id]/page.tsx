@@ -162,11 +162,11 @@ export default async function CustomerPage({ params }: PageProps<"/app/shop/cust
               reminderDate={customer.reminderDate ? customer.reminderDate.toISOString() : null}
               shopName={business.tradeName || business.legalName || "PharmaBharat Medical Store"}
               shopPhone={business.phone ?? undefined}
-              reminderLogs={(customer.reminderLogs ?? []).map((l: { channel: "whatsapp" | "email" | "call"; sentAt?: Date | string; status?: string; note?: string }) => ({
+              reminderLogs={(customer.reminderLogs ?? []).map((l) => ({
                 channel: l.channel,
                 sentAt: l.sentAt ? new Date(l.sentAt).toISOString() : new Date().toISOString(),
                 status: l.status || "sent",
-                note: l.note,
+                note: l.note ?? undefined,
               }))}
             />
           ) : null}
